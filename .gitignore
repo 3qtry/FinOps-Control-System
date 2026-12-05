@@ -35,6 +35,3 @@ data/live_crm.json
 # Frontend (Node / Vite)
 frontend/node_modules/
 frontend/dist/
-
-# Внутренние рабочие черновики и заметки
-about/

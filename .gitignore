@@ -1,1 +1,40 @@
-/.env
+# Секреты и локальные конфиги
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Кэши линтеров и тестов
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE и ОС
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Временные сессии, OAuth-токены и персональный live CRM с ID вашего тестового магазина
+.finops_sessions/
+.google_auth.json
+finops_demo_*/
+data/live_crm.json
+
+# Frontend (Node / Vite)
+frontend/node_modules/
+frontend/dist/
+
+# Внутренние рабочие черновики и заметки
+about/

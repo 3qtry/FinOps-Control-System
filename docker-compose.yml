@@ -1,0 +1,14 @@
+services:
+  finops-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: finops-control-system
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - MOCK_MCP=${MOCK_MCP:-true}
+    restart: unless-stopped

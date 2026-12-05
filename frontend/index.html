@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FinOps Control System — ЮKassa MCP</title>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <aside id="chat-sidebar" class="sidebar" aria-label="Чат с FinOps-агентом">
+        <div class="sidebar-header">
+          <div class="sidebar-title-group">
+            <span class="prompt-glyph">&gt;_</span>
+            <h2 class="sidebar-title">Чат с агентом</h2>
+          </div>
+          <div class="sidebar-actions">
+            <button id="btn-clear-chat" class="btn btn-ghost btn-sm" type="button" title="Очистить историю чата">
+              Очистить
+            </button>
+            <button id="btn-collapse-sidebar" class="btn btn-ghost btn-icon" type="button" title="Свернуть чат">
+              «
+            </button>
+          </div>
+        </div>
+
+        <div id="chat-stream" class="chat-stream" role="log" aria-live="polite"></div>
+
+        <div class="chat-dock">
+          <div class="quick-chips-label">Быстрые сценарии:</div>
+          <div id="quick-chips" class="quick-chips"></div>
+          <form id="chat-form" class="chat-form">
+            <span class="input-glyph">&gt;</span>
+            <textarea
+              id="chat-input"
+              class="chat-input"
+              rows="1"
+              placeholder="Задача FinOps-агенту (Enter — отправить)..."
+              autocomplete="off"
+            ></textarea>
+            <button id="btn-send-chat" class="btn btn-primary btn-send" type="submit" title="Отправить">
+              ↵
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              id="btn-expand-sidebar"
+              class="btn btn-secondary btn-sm hidden"
+              type="button"
+              title="Открыть чат с агентом"
+            >
+              » Чат
+            </button>
+            <div class="brand-block">
+              <div class="brand-row">
+                <h1 class="brand-title">FinOps Control System</h1>
+                <span class="brand-version">MCP + REST v3</span>
+              </div>
+              <div id="status-strip" class="status-strip"></div>
+            </div>
+          </div>
+
+          <div class="topbar-right">
+            <button id="btn-open-data-modal" class="btn btn-secondary btn-sm" type="button">
+              Данные (CSV/JSON)
+            </button>
+
+            <button
+              id="btn-google-auth"
+              class="btn btn-secondary btn-sm btn-google-auth"
+              type="button"
+              title="Войти через Google для работы с Google Таблицами и Google Диском"
+            >
+              Войти
+            </button>
+
+            <div class="popover-anchor">
+              <button
+                id="btn-bell"
+                class="btn btn-secondary btn-sm btn-bell"
+                type="button"
+                aria-expanded="false"
+                aria-controls="popover-bell"
+                title="Уведомления клиентам и входящие Webhooks ЮKassa"
+              >
+                <svg class="bell-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span id="bell-badge" class="bell-badge hidden">0</span>
+              </button>
+              <div id="popover-bell" class="popover popover-wide hidden" role="dialog" aria-label="Уведомления и Webhooks"></div>
+            </div>
+
+            <div class="popover-anchor">
+              <button
+                id="btn-connections"
+                class="btn btn-secondary btn-sm btn-icon-info"
+                type="button"
+                aria-expanded="false"
+                aria-controls="popover-connections"
+                aria-label="Подключения и информация о контуре"
+                title="Подключения и информация о контуре"
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              </button>
+              <div id="popover-connections" class="popover hidden" role="dialog" aria-label="Статус подключений"></div>
+            </div>
+          </div>
+        </header>
+
+        <div id="init-error-banner" class="alert-banner alert-danger hidden"></div>
+
+        <section id="kpi-grid" class="kpi-grid" aria-label="Ключевые показатели"></section>
+
+        <details id="webhook-simulator" class="panel accordion">
+          <summary class="accordion-summary">
+            <span class="accordion-title">Live Webhook Simulator (симуляция событий ЮKassa)</span>
+            <span class="accordion-hint">POST /api/webhooks/yookassa</span>
+          </summary>
+          <div id="webhook-buttons" class="webhook-strip"></div>
+        </details>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 class="panel-title">Проекты и обязательства (CRM)</h2>
+              <span id="crm-source-badge" class="source-badge">Демо-данные</span>
+            </div>
+            <div class="panel-toolbar">
+              <input
+                id="crm-search"
+                class="search-input"
+                type="search"
+                placeholder="Поиск по ID, клиенту, проекту..."
+                aria-label="Поиск по проектам CRM"
+              />
+              <button id="btn-sync-yookassa" class="btn btn-secondary btn-sm" type="button" title="Синхронизировать статусы CRM с фактическими платежами и возвратами в ЮKassa">
+                Синхронизировать с ЮKassa
+              </button>
+              <button id="btn-open-add-project" class="btn btn-primary btn-sm" type="button">
+                + Проект
+              </button>
+              <button id="btn-crm-import-trigger" class="btn btn-secondary btn-sm" type="button">
+                Импорт
+              </button>
+              <a class="btn btn-ghost btn-sm" href="/api/data/crm/export?format=csv" download>
+                CSV
+              </a>
+              <a class="btn btn-ghost btn-sm" href="/api/data/crm/export?format=json" download>
+                JSON
+              </a>
+            </div>
+          </div>
+          <div class="table-wrap table-wrap-crm">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Заказ</th>
+                  <th>Клиент</th>
+                  <th>Проект</th>
+                  <th class="num">Сумма</th>
+                  <th>Работы</th>
+                  <th>Оплата (CRM)</th>
+                  <th>ЮKassa (live)</th>
+                  <th>Завершён</th>
+                  <th>Платёж ЮKassa</th>
+                  <th>Ссылка</th>
+                </tr>
+              </thead>
+              <tbody id="crm-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 class="panel-title">Прогноз кассового разрыва (14 дней)</h2>
+              <span id="expenses-source-badge" class="source-badge">Демо-данные</span>
+            </div>
+            <div class="panel-toolbar">
+              <button id="btn-expenses-import-trigger" class="btn btn-secondary btn-sm" type="button">
+                Импорт расходов
+              </button>
+              <a class="btn btn-ghost btn-sm" href="/api/data/expenses/export?format=csv" download>
+                CSV
+              </a>
+              <a class="btn btn-ghost btn-sm" href="/api/data/expenses/export?format=json" download>
+                JSON
+              </a>
+            </div>
+          </div>
+          <div id="forecast-recommendations" class="recommendations-list"></div>
+          <div class="table-wrap table-wrap-crm">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Дата списания</th>
+                  <th>Категория</th>
+                  <th>Назначение</th>
+                  <th class="num">Сумма</th>
+                </tr>
+              </thead>
+              <tbody id="expenses-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Модальное окно Импорт / Экспорт бизнес-данных -->
+    <div id="modal-data" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-data-title">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h3 id="modal-data-title" class="modal-title">Управление данными бизнеса (Импорт / Экспорт)</h3>
+          <button class="btn btn-ghost btn-icon" data-close-modal="modal-data" type="button" aria-label="Закрыть">
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">
+            Загрузите собственные таблицы проектов или расходов из 1С, Битрикс24, amoCRM или Excel (CSV / JSON)
+            для реальной сверки с ЮKassa, либо выгрузите актуальные данные после работы агента.
+          </p>
+
+          <div class="data-cards-grid">
+            <div class="data-card">
+              <div class="data-card-head">
+                <h4>Проекты и обязательства (CRM)</h4>
+                <span id="modal-crm-source" class="source-badge"></span>
+              </div>
+              <p class="data-card-note">
+                Поддерживаются форматы <code>.csv</code> (разделители <code>,</code> или <code>;</code>) и <code>.json</code>.
+                Обязательные колонки: <code>project_id</code>, <code>order_id</code>, <code>title</code>,
+                <code>client_name</code>, <code>client_email</code>, <code>amount</code>,
+                <code>work_status</code>, <code>billing_status</code>.
+              </p>
+              <label class="file-dropzone" for="input-crm-file">
+                <input id="input-crm-file" type="file" accept=".csv,.json" hidden />
+                <span class="file-dropzone-label">Выбрать CSV / JSON файл проектов</span>
+              </label>
+              <div class="data-card-actions">
+                <a class="btn btn-ghost btn-sm" href="/api/data/crm/template" download>Шаблон CSV</a>
+                <a class="btn btn-secondary btn-sm" href="/api/data/crm/export?format=csv" download>Скачать CSV</a>
+                <a class="btn btn-secondary btn-sm" href="/api/data/crm/export?format=json" download>Скачать JSON</a>
+              </div>
+            </div>
+
+            <div class="data-card">
+              <div class="data-card-head">
+                <h4>Плановые расходы (Cash Flow)</h4>
+                <span id="modal-expenses-source" class="source-badge"></span>
+              </div>
+              <p class="data-card-note">
+                Используются для расчёта кассового разрыва на 14 дней.
+                Обязательные колонки: <code>expense_id</code>, <code>title</code>,
+                <code>category</code>, <code>amount</code>, <code>due_date</code> (YYYY-MM-DD).
+              </p>
+              <label class="file-dropzone" for="input-expenses-file">
+                <input id="input-expenses-file" type="file" accept=".csv,.json" hidden />
+                <span class="file-dropzone-label">Выбрать CSV / JSON файл расходов</span>
+              </label>
+              <div class="data-card-actions">
+                <a class="btn btn-ghost btn-sm" href="/api/data/expenses/template" download>Шаблон CSV</a>
+                <a class="btn btn-secondary btn-sm" href="/api/data/expenses/export?format=csv" download>Скачать CSV</a>
+                <a class="btn btn-secondary btn-sm" href="/api/data/expenses/export?format=json" download>Скачать JSON</a>
+              </div>
+            </div>
+
+            <div id="google-drive-data-card" class="data-card data-card-full hidden">
+              <div class="data-card-head">
+                <h4>Загрузить данные с Google Disk</h4>
+                <span id="modal-gdrive-account" class="source-badge custom"></span>
+              </div>
+              <p class="data-card-note">
+                Укажите название Google Таблицы (или CSV/JSON-файла) на вашем Google Диске —
+                шаблон промпта автоматически подставится в чат с агентом, и он загрузит файл через Google Drive MCP.
+              </p>
+              <div class="gdrive-form-row">
+                <input
+                  id="input-gdrive-filename"
+                  class="gdrive-filename-input"
+                  type="text"
+                  placeholder="Название файла на Google Диске (например, FinOps_Projects_2026)..."
+                  autocomplete="off"
+                />
+                <button id="btn-gdrive-send-to-agent" class="btn btn-secondary btn-sm" type="button" disabled>
+                  Отправить агенту
+                </button>
+              </div>
+              <div class="gdrive-prompt-box">
+                <div class="gdrive-prompt-label">Шаблон готового промпта:</div>
+                <div id="gdrive-prompt-preview" class="gdrive-prompt-text"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-end">
+          <button class="btn btn-primary btn-sm" data-close-modal="modal-data" type="button">
+            Готово
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модальное окно входа через Google-аккаунт -->
+    <div id="modal-google-auth" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-google-auth-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modal-google-auth-title" class="modal-title">Вход через Google-аккаунт</h3>
+          <button class="btn btn-ghost btn-icon" data-close-modal="modal-google-auth" type="button" aria-label="Закрыть">
+            ✕
+          </button>
+        </div>
+        <div id="modal-google-auth-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Модальное окно «+ Добавить проект» -->
+    <div id="modal-add-project" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-add-project-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modal-add-project-title" class="modal-title">Новый проект в CRM</h3>
+          <button class="btn btn-ghost btn-icon" data-close-modal="modal-add-project" type="button" aria-label="Закрыть">
+            ✕
+          </button>
+        </div>
+        <form id="form-add-project" class="modal-body form-grid">
+          <label class="field">
+            <span>ID проекта</span>
+            <input name="project_id" required placeholder="PRJ-114" />
+          </label>
+          <label class="field">
+            <span>ID заказа (ЮKassa metadata)</span>
+            <input name="order_id" required placeholder="ORD-2026-114" />
+          </label>
+          <label class="field field-full">
+            <span>Название проекта / этапа</span>
+            <input name="title" required placeholder="Разработка платежного модуля" />
+          </label>
+          <label class="field">
+            <span>Клиент</span>
+            <input name="client_name" required placeholder="ООО «Орион»" />
+          </label>
+          <label class="field">
+            <span>Email клиента</span>
+            <input name="client_email" type="email" required placeholder="finance@orion.ru" />
+          </label>
+          <label class="field">
+            <span>Сумма (RUB)</span>
+            <input name="amount" type="number" step="0.01" min="1" required placeholder="75000.00" />
+          </label>
+          <label class="field">
+            <span>Дата завершения</span>
+            <input name="completed_at" type="date" />
+          </label>
+          <label class="field">
+            <span>Статус работ</span>
+            <select name="work_status">
+              <option value="completed" selected>completed (завершён)</option>
+              <option value="in_progress">in_progress (в работе)</option>
+              <option value="on_hold">on_hold (на паузе)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Статус оплаты</span>
+            <select name="billing_status">
+              <option value="unbilled" selected>unbilled (не выставлен)</option>
+              <option value="invoice_sent">invoice_sent (счёт / холд)</option>
+              <option value="paid">paid (оплачен)</option>
+            </select>
+          </label>
+          <label class="field field-full">
+            <span>Комментарий менеджера</span>
+            <input name="notes" placeholder="Акт подписан, требуется выставить счёт" />
+          </label>
+          <div class="form-footer field-full">
+            <button class="btn btn-ghost btn-sm" data-close-modal="modal-add-project" type="button">
+              Отмена
+            </button>
+            <button class="btn btn-primary btn-sm" type="submit">
+              Добавить в CRM
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

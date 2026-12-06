@@ -132,7 +132,7 @@ python -m finops.ui.cli
 ```env
 MOCK_MCP=false
 YOOKASSA_ENV=test
-YOOKASSA_MCP_URL=https://mcp.yookassa.ru/hackathon
+YOOKASSA_MCP_URL=https://mcp.yookassa.ru
 YOOKASSA_MCP_TOKEN=<bearer_токен_MCP>
 YOOKASSA_SHOP_ID=<shop_id_магазина>
 YOOKASSA_SECRET_KEY=<секретный_ключ_API_v3>
